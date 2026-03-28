@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Generator++ BETA</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    padding: 10px;
+
+    background: linear-gradient(135deg, #020617, #0f172a, #0ea5e9);
+}
+
+/* ANA */
+.box {
+    text-align: center;
+    width: 100%;
+}
+
+/* INPUT */
+input {
+    padding: 18px;
+    width: 85vw;
+    max-width: 400px;
+    border-radius: 15px;
+    border: none;
+    outline: none;
+    text-align: center;
+    font-size: 16px;
+}
+
+/* SONUÇ */
+#sonuc {
+    margin-top: 20px;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+/* ŞİFRE */
+.item {
+    background: rgba(255,255,255,0.05);
+    margin: 8px 0;
+    padding: 12px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* EN İYİ */
+.item:first-child {
+    border: 2px solid #22c55e;
+    background: rgba(34,197,94,0.1);
+}
+
+/* BUTON */
+.copy {
+    align-self: flex-end;
+    background: #22c55e;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    color: black;
+}
+
+/* LOADING */
+#loading {
+    position: fixed;
+    inset: 0;
+    background: #020617;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.spinner {
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(45deg, #0ea5e9, #a855f7);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0); }
+    100% { transform: rotate(360deg); }
+}
+
+#progress {
+    font-size: 18px;
+    margin-top: 15px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+    <h2>Password Generator ++</h2>
+    <input id="kelime" placeholder="enter a few words with space">
+    <div id="sonuc"></div>
+</div>
+
+<!-- LOADING -->
+<div id="loading">
+    <div class="spinner"></div>
+    <div id="progress">0 / 100000</div>
+</div>
+
+<script>
+
+// ENTER
+document.getElementById("kelime").addEventListener("keypress", function(e){
+    if(e.key === "Enter"){
+        basla();
+    }
+});
+
+// DÖNÜŞÜM
+function donustur(kelime){
+    const map = {
+        a:"@", i:"1", e:"3", o:"0", s:"$", g:"9", t:"7"
+    };
+
+    return kelime.split("").map(h =>
+        Math.random()<0.5 && map[h.toLowerCase()]
+        ? map[h.toLowerCase()]
+        : (Math.random()<0.5 ? h.toUpperCase() : h.toLowerCase())
+    ).join("");
+}
+
+// ŞİFRE
+function sifreUret(kelimeler){
+    return kelimeler
+        .sort(()=>Math.random()-0.5)
+        .map(donustur)
+        .join("-") + Math.floor(Math.random()*999);
+}
+
+// PUAN
+function puanla(s){
+    let p = s.length * 20;
+    if(/[A-Z]/.test(s)) p+=50;
+    if(/[0-9]/.test(s)) p+=50;
+    if(/[^a-zA-Z0-9]/.test(s)) p+=100;
+    return p;
+}
+
+// KOPYALA
+function kopyala(text, btn){
+    navigator.clipboard.writeText(text);
+    btn.innerText = "✔";
+    setTimeout(()=>btn.innerText="Kopyala",1000);
+}
+
+// BAŞLA
+function basla(){
+
+    document.getElementById("kelime").blur(); // KLAVYE KAPAT
+
+    let kelimeler = document.getElementById("kelime").value.split(" ");
+    let loading = document.getElementById("loading");
+    let progress = document.getElementById("progress");
+
+    loading.style.display = "flex";
+
+    let liste = [];
+    let total = 100000;
+    let i = 0;
+
+    function loop(){
+
+        for(let j=0;j<300;j++){ // MOBİL OPTİMİZE
+            let s = sifreUret(kelimeler);
+            let p = puanla(s);
+            liste.push({sifre:s, puan:p});
+            i++;
+        }
+
+        progress.innerText = `Progress: ${i.toLocaleString()} / ${total.toLocaleString()}`;
+
+        if(i < total){
+            requestAnimationFrame(loop);
+        } else {
+            bitir(liste);
+        }
+    }
+
+    loop();
+}
+
+// BİTİR
+function bitir(liste){
+
+    document.getElementById("loading").style.display = "none";
+
+    liste.sort((a,b)=>b.puan-a.puan);
+    let top = liste.slice(0,10);
+
+    let sonuc = document.getElementById("sonuc");
+    sonuc.innerHTML = "<h3>Best passwords we found</h3>";
+
+    top.forEach(x=>{
+        sonuc.innerHTML += `
+        <div class="item">
+            <div>${x.sifre}</div>
+            <button class="copy" onclick="kopyala('${x.sifre}', this)">
+                Copy
+            </button>
+        </div>`;
+    });
+}
+
+</script>
+
+</body>
+</html>
